@@ -8,7 +8,7 @@ nav{position:absolute;top:3%;right:2%;display:flex;gap:7px}button{color:#fff4df;
 button:hover,button:active{background:#922e54b8;border-color:#ffb7bf}button svg{width:51%;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
 #touch{display:none;position:absolute;inset:auto 2% 5%;pointer-events:none;justify-content:space-between;align-items:end}#touch div{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);gap:5px}#touch button{pointer-events:auto;width:clamp(35px,6vw,69px);background:#0604148f}#touch button:active{background:#fa407d89}
 [hidden]{display:none!important}@media(pointer:coarse){#touch{display:flex}}
-</style></head><body><main><canvas width="1344" height="756" tabindex="0" aria-label="Wicksong. Press Enter to play, F for fullscreen and P to pause."></canvas>
+</style></head><body><main><canvas width="1344" height="756" tabindex="0" aria-label="Wicksong. Enter to play, Space twice to double jump, F for fullscreen and P to pause."></canvas>
 <nav>
 <button id="pause" aria-label="Pause" title="Pause · P" hidden>Ⅱ</button>
 <button id="atlas" aria-label="Atlas" title="Atlas · M" hidden><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg></button>
@@ -33,7 +33,15 @@ function grad(y,d,...c){let a=g.createLinearGradient(0,y,0,y+d);c.forEach((v,i)=
 function glow(x,y,w,k){let a=g.createRadialGradient(x,y,0,x,y,w);a.addColorStop(0,k);a.addColorStop(1,k.slice(0,7)+'00');box(x-w,y-w,2*w,2*w,a)}
 function star(x,y,s,k){at(x,y,s);path('M0 -1Q.06 -.07 .64 0Q.08 .1 0 1Q-.08 .08 -.64 0Q-.07 -.1 0 -1',k);pop()}
 function txt(s,x,y,n=19,c=white,a='center',font='Georgia,serif'){g.font=n+'px '+font;g.textAlign=a;g.textBaseline='middle';g.fillStyle=c;g.shadowColor=black;g.shadowBlur=6;g.fillText(s,x,y);g.shadowBlur=0}
-function layer(w,h,fn){let c=document.createElement('canvas');c.width=w;c.height=h;let q=g;g=c.getContext('2d');g.lineJoin=g.lineCap='round';fn();g=q;return c}
+function layer(w,h,fn,c=document.createElement('canvas')){
+ let q=g;
+ if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ g=c.getContext('2d');
+ try{
+  g.clearRect(0,0,w,h);g.lineJoin=g.lineCap='round';fn()
+ }finally{g=q}
+ return c
+}
 function flame(x,y,s,a=0){
  at(x,y,s,a+.055*sin(t*6+x),s*(1+.076*cos(t*8)));glow(0,-37,108,'#ff125c88');
  path('M-27 0C-46 -26 -9 -36 -17 -52Q-31 -74 0 -92C-9 -68 28 -66 19 -39Q42 -51 33 -23Q28 8 0 8Z','#ed004c','#170920',5);
@@ -114,7 +122,7 @@ function sky(home=false){
  line(k,2,0,-143,0,-169);oval(0,-168,3,3,k);path('M-38 22Q-69 63 -134 66 M40 53Q83 96 164 31',null,k,3);pop()}
  g.globalAlpha=1;box(0,325+j*67,1410,265,grad(325+j*67,265,C+'00',C+'6b',E+'40'))}
  for(let i=0;i<15;i++){let x=R(1610),w=14+R(111);g.beginPath();g.moveTo(x,0);g.lineTo(x+w,0);g.lineTo(x-145,551);g.lineTo(x-220-w,551);fill(grad(0,550,D+'00',D+'15',D+'00'))}
- });
+ },bg);
  mid=layer(1750,H,()=>{
  if(style===1||home){for(let x of [75,395,1180,1570]){at(x,-90,1+R(.31));path('M-118 710 C36 494 -64 427 -33 312Q23 136 -103 -30H76C29 144 47 157 166 29Q52 169 18 302Q-22 460 107 645Z M-24 348Q-50 172 -204 144Q-60 150 1 255M12 308Q47 171 239 169Q60 182 18 391',E+'bf');pop()}}
  else for(let i=0;i<5;i++){at(90+i*395,95+R(160),1+R(.42));let k=E+'99';
@@ -126,8 +134,8 @@ function sky(home=false){
  for(let j=0;j<65;j++){let x=R(1750),y=R(165);oval(x,-64,43+R(114),75+R(86),A+'c5');line(E,1.6,x,0,x-10,y);for(let i=3;i<y;i+=13)leaf(x-10,i,.23+R(.75),PI+sin(i)*1.2,E)}
  for(let [x,y] of [[151,193],[479,99],[1041,148],[1273,237],[1551,305]])lamp(x,y,.55+R(.56),style===3?ice:gold);
  for(let j=0;j<70;j++){let x=R(1750),y=510+R(95);oval(x,y+76,44+R(137),61+R(75),E);fern(x,y,1+R(2.7),E,false)}
- });
- front=layer(1450,H,()=>{for(let j=0;j<99;j++)fern(R(1450),649+R(49),.6+R(2.5),black,false)})
+ },mid);
+ front=layer(1450,H,()=>{for(let j=0;j<99;j++)fern(R(1450),649+R(49),.6+R(2.5),black,false)},front)
 }
 function vista(){
  g.drawImage(bg,-cam*.109,0);g.drawImage(mid,-cam*.22,0);
@@ -180,7 +188,10 @@ function spawn(k,x,y=535){
  let e={x,y:y-h,k,h,r:big?48:k===8?30:22,v:0,vy:0,f:-1,big,fly,home:x,hp:m,max:m,state:'watch',time:0,len:1,cd:.62+r(.4),hot:0,stun:0,last:'',armor:0,shift:0,wait:0,answer:-1};
  en.push(e);if(big)boss=e;return e
 }
-function enter(i,x,y,face=1){
+function enter(i,x,y,face=1,crossing=false){
+ // Only connected walkways share a floor. Keep the jump and dash in progress across the seam.
+ const carry=crossing?{v:p.v,vy:p.vy,y:p.y,ground:p.ground,jump:p.jump,short:p.short,
+  air:p.air,cd:p.cd,dash:p.dash,coyote:p.coyote,buf:p.buf,wing:p.wing}:null;
  area=i;bw=[1700,2400,1120,2400,1120,1120,1120,1580,1300,2440,1120,1270,1120,2240][i];bh=i===5?1310:H;
  plats=[];props=[];en=[];shots=[];spikes=[];fx=[];boss=null;stop=quake=clock=team=noteT=seq=playback=0;entry=2.7;fade=.31;scene='play';selected=0;opts=[];
  let a=(x,y,w,h=34,m=0)=>plats.push({x,y,w,h,m,x0:x}),base=(x,w)=>a(x,bh-95,w,114),o=(x,y,k,n)=>props.push({x,y,k,n}),pit=(x,w)=>spikes.push([x,w]),door=(x,y,n)=>o(x,y,'gate',n),rest=x=>o(x,bh-95,'well'),chest=(x,y,n)=>{if(!has(n))o(x,y,'bud',n)};
@@ -223,13 +234,15 @@ function enter(i,x,y,face=1){
  }else if(i===11){
  door(85,535,9);o(203,535,'listen');for(let j=0;j<4;j++)o(370+j*218,535,'chime',j);msg('Listen at the pedestal, then play the bells in order.',5)
  }
- Object.assign(p,{x,y,v:0,vy:0,f:face,safe:[x,y],inv:1.25,hurt:0,dash:0,swing:0,parry:0,ground:true,foot:null,air:0,jump:0,wall:0,fall:0,focus:0,buf:0,kick:0,magic:0,cd:0,blink:0,short:false,slashBuf:0,atk:0});
- cam=cl(x-560,0,bw-W);cy=cl(y-406,0,bh-H);wisp={x:x-face*48,y:y-77};press={};sky();
+ Object.assign(p,{x,y,v:0,vy:0,f:face,safe:[x,y],inv:1.25,hurt:0,dash:0,swing:0,parry:0,ground:true,foot:null,air:0,jump:0,wall:0,coyote:0,wing:0,gateLock:0,fall:0,focus:0,buf:0,kick:0,magic:0,cd:0,blink:0,short:false,slashBuf:0,atk:0});
+ if(carry)Object.assign(p,carry);
+ if(p.ground)p.foot=plats.find(u=>u.y===p.y&&x>=u.x&&x<=u.x+u.w)||null;
+ cam=cl(x-560,0,bw-W);cy=cl(p.y-406,0,bh-H);wisp={x:x-face*48,y:p.y-77};press={};sky();
  land=layer(bw,bh,()=>{for(let [x,w] of spikes){box(x,550,w,110,grad(550,80,'#fd396644',E,black));for(let j=x;j<x+w;j+=18){at(j,568,1+R(.4));path('M-12 20Q-4 0 0 -31Q7 3 11 23Z',ink,rose,1.4);pop()}}
- for(let u of plats)if(!u.m)slab(u.x,u.y,u.w,u.h);else u.pic=layer(u.w+8,190,()=>slab(4,71,u.w))});
+ for(let u of plats)if(!u.m)slab(u.x,u.y,u.w,u.h);else u.pic=layer(u.w+8,190,()=>slab(4,71,u.w))},land);
  save()
 }
-const nearby=()=>props.find(o=>!['bounce','sign'].includes(o.k)&&abs(p.x-o.x)<66&&abs(p.y-o.y)<53),notes=()=>z.found.filter(s=>/^n[0-9]/.test(s)).length;
+const nearby=()=>props.find(o=>!(p.gateLock&&o.k==='gate')&&!['bounce','sign'].includes(o.k)&&abs(p.x-o.x)<66&&abs(p.y-o.y)<53),notes=()=>z.found.filter(s=>/^n[0-9]/.test(s)).length;
 function label(o){return o.k==='gate'?(o.n===5&&z.bells!==3?'Sealed   •   '+((z.bells&1)+(z.bells>>1))+' / 2 bells':o.n===10&&notes()<3?'Lake   •   '+notes()+' / 3 notes':rooms[o.n]):({gear:'Brass heart',well:'Rest & save',gift:en.length?'Defeat the sentries':'Take vessel',crystal:'Collect note',bud:'Open',page:'Read',smith:'Visit the smith',listen:'Listen',chime:'Ring  '+(o.n+1)})[o.k]}
 function chime(i){props.find(o=>o.k==='chime'&&o.n===i).flash=.52;tone([349,440,523,659][i],1.13,.1)}
 function take(o){
@@ -237,7 +250,7 @@ function take(o){
  if(k==='gate'){
  if(n===5&&z.bells!==3)return msg('Ring both bells. The roots lie west and the choir lies east.',4);
  if(n===10&&notes()<3)return msg('Find all three notes above the lake.');
- let a=({0:[810,535],1:[1068,170],3:area===13?[460,287]:[1141,205],5:[118,1215],6:[124,535],7:[105,535],8:[100,535],9:area===13?[1881,395]:area===11?[1390,191]:[100,535],10:[133,535],11:[84,535],13:area===9?[2112,535]:[115,535]})[n];enter(n,...a);sfx('win');return
+ let a=({0:[810,535],1:[1068,170],3:area===13?[460,287]:[1141,205],5:[177,1215],6:[124,535],7:[183,535],8:[172,535],9:area===13?[1881,395]:area===11?[1390,191]:[183,535],10:[133,535],11:[166,535],13:area===9?[2034,535,-1]:[197,535]})[n];enter(n,...a);p.gateLock=.45;sfx('win');return
  }
  if(k==='smith')return menu('shop');
  if(k==='page')return msg(['“The keeper left her shadow here. It still follows the light.”','“My mother hung the flowers upside down so the dead could see them.”','“We gave the lake our voices. Each spring it sings them back.”'][n],5);
@@ -262,7 +275,7 @@ function clearBoss(){
  let k=boss.k;boss=null;shots=[];p.hp=hp();p.light=100;quake=10;sfx('win');
  if(trial===1)return menu(++stage===4?'victory':'next');
  if(trial)return;
- if(k===4){z.bells|=1;msg('Root bell    ✧    Jump again in midair    ·    Briar charm',5)}
+ if(k===4){z.bells|=1;msg('Root bell    ✧    Briar charm unlocked',5)}
  if(k===5){z.bells|=2;msg('Choir bell    ✧    Your familiar now fights    ·    Tide charm',5)}
  if(k===7){z.found.push('iris');msg('Iris released    ✧    Prism charm',4)}
  props.push({x:560,y:535,k:'gate',n:0});if(k===6){z.wins++;menu('ending')}save()
@@ -389,7 +402,7 @@ function brain(e,d){
 }
 function rebound(){p.short=false;p.vy=-617;p.air=p.jump=p.cd=0;p.ground=false;p.coyote=0;burst(p.x,p.y,D);sfx('guard')}
 function motion(d){
- for(let k of ['dash','parry','cd','guard','hurt','inv','magic','fall','swing','atk','fire','ct','rip','coyote','buf','kick','buddy','slashBuf','blink'])p[k]=max(0,(p[k]||0)-d);
+ for(let k of ['dash','parry','cd','guard','hurt','inv','magic','fall','swing','atk','fire','ct','rip','coyote','buf','kick','buddy','slashBuf','blink','wing','gateLock'])p[k]=max(0,(p[k]||0)-d);
  if(!p.ct)p.combo=0;
  let dir=+held('d','arrowright')-held('a','arrowleft'),aim=+held('s','arrowdown')-held('w','arrowup');
  if(tap(' ','w','arrowup'))p.buf=.13;if(tap('j','h'))p.slashBuf=.14;if(p.ground){p.coyote=.099;p.air=p.jump=0}
@@ -398,9 +411,12 @@ function motion(d){
  if(!p.kick)p.v=mix(p.v,dir*322,min(1,d*(p.ground?33:22)));
  if(p.buf){
  if(aim>0&&p.ground&&p.foot?.h<60){p.y+=8;p.ground=false;p.buf=p.coyote=0}
- else if(p.coyote||p.wall||((z.bells&1)&&!p.jump)){
+ else if(p.coyote||p.wall||!p.jump){
  if(!p.coyote&&p.wall){p.f=-p.wall;p.v=p.f*372;p.kick=.146}
- else if(!p.coyote){p.jump=1;ring(p.x,p.y,ice)}
+ else if(!p.coyote){
+  p.jump=1;p.wing=.32;ring(p.x,p.y,ice,64);burst(p.x,p.y-12,ice,11,156);
+  tone(523,.23,.052,'sine',784);tone(1046,.32,.033,'sine',1046,.057)
+ }
  see(0);p.short=true;p.vy=-704;p.coyote=p.buf=0;p.ground=false;burst(p.x,p.y,D,7,130);sfx('jump')
  }}
  if(tap('shift','k','x')&&!p.cd&&!p.air){
@@ -419,9 +435,10 @@ function motion(d){
  else{p.v=p.f*903;p.vy=0;burst(p.x,p.y-25,pink,1,105)}
  let was=p.ground,old=p.y;p.wall=0;p.x+=p.v*d;
  if(area===5&&!p.ground&&(p.x<19&&dir<0||p.x>bw-19&&dir>0)){p.wall=dir;p.vy=min(117,p.vy);p.air=0}
- p.x=cl(p.x,15,bw-15);p.y=max(62,p.y+p.vy*d);p.ground=false;p.foot=null;
+ p.x=cl(p.x,15,bw-15);p.y+=p.vy*d;p.ground=false;p.foot=null;
+ if(p.y<86){p.y=86;p.vy=max(0,p.vy);p.short=false}
  for(let u of plats)if(p.vy>=0&&p.x>u.x-10&&p.x<u.x+u.w+10&&old<=u.y+.1&&p.y>=u.y){
- p.y=u.y;p.vy=0;p.ground=true;p.foot=u;
+ p.y=u.y;p.vy=0;p.ground=true;p.foot=u;p.jump=p.air=p.wing=0;
  if(!was){burst(p.x,p.y,C,6,87);if(p.fall){quake=9;ring(p.x,p.y,pink,198);for(let e of en)if(dist(e.x,e.y)<186)hit(e,11,true);p.fall=0;p.inv=.32;sfx('cast')}}
  if(!u.m&&p.x>u.x+17&&p.x<u.x+u.w-17)p.safe=[p.x,p.y]
  }
@@ -432,7 +449,9 @@ function motion(d){
  if(p.aim===1&&p.vy>=0){for(let o of props)if(o.k==='bounce'&&within(o.x,o.y,25))rebound();if(p.y>456&&spikes.some(([x,w])=>p.x>x&&p.x<x+w))rebound()}
  for(let b of shots)if(!b.friend&&b.life>0&&within(b.x,b.y,b.r)){b.life=0;burst(b.x,b.y,white);light(4);if(p.aim===1)rebound()}
  }
- if(p.y>bh-77){p.dash=0;harm(p.x,null,true);[p.x,p.y]=p.safe;p.v=p.vy=p.fall=p.hurt=0;p.inv=1.3;p.ground=true}
+ if(p.y>bh-77){p.dash=0;harm(p.x,null,true);[p.x,p.y]=p.safe;p.v=p.vy=p.fall=p.hurt=p.buf=p.jump=p.air=p.wing=0;
+ p.inv=1.3;p.ground=true;p.short=false;
+ cam=cl(p.x-560,0,bw-W);cy=cl(p.y-405,0,bh-H);wisp.x=p.x-p.f*48;wisp.y=p.y-77}
  wisp.x=mix(wisp.x,p.x-p.f*55,d*7);wisp.y=mix(wisp.y,p.y-78+sin(t*4)*8,d*8);
  if((z.bells&2)&&!p.buddy){let a=en.filter(e=>e.hp>0&&dist(e.x,e.y)<424).sort((a,b)=>dist(a.x,a.y)-dist(b.x,b.y))[0];if(a){shot(wisp.x,wisp.y,atan2(a.y-wisp.y,a.x-wisp.x),472,true,2,pink,6);p.buddy=1.27}}
 }
@@ -444,11 +463,12 @@ function tick(d){
  if(playback>0&&(playback-=d)<=0){chime(melody[loop++]);playback=loop<5?.69:0}
  for(let u of plats)if(u.m){let x=u.x0+sin(clock*1.6+u.x0)*u.m;if(p.foot===u)p.x+=x-u.x;u.x=x}
  motion(d);
- if(!trial&&!boss&&p.y>=448){
+ if(!trial&&!boss&&p.hp>0){
  let left=p.x<=15&&held('a','arrowleft'),right=p.x>=bw-15&&held('d','arrowright');
- if(left||right){let a=(left?{0:[1,2346],1:[2,1022],3:[0,1645],4:[3,2340],10:[9,2328]}:{0:[3,55],1:[0,55],2:[1,55],3:[4,99]})[area];if(a)return enter(...a,535,left?-1:1)}
+ if(left||right){let a=(left?{0:[1,2346],1:[2,1022],3:[0,1645],4:[3,2340],10:[9,2328]}:{0:[3,55],1:[0,55],2:[1,55],3:[4,99]})[area];if(a)return enter(...a,535,left?-1:1,true)}
  }
- for(let e of en)if(e.hp>0)brain(e,d);
+ // Let the arrival fade finish before enemies close in.
+ if(fade<=0)for(let e of en)if(e.hp>0)brain(e,d);
  for(let b of shots){b.life-=d;b.x+=b.u*d;b.y+=b.v*d;if(b.life<=0)continue;
  if(b.friend){for(let e of en)if(e.hp>0&&hypot(e.x-b.x,e.y-b.y)<e.r+b.r+4){hit(e,b.d,true);b.life=0;break}}
  else if(dist(b.x,b.y)<b.r+19&&!p.dash){b.life=0;harm(b.x,b)}}
@@ -514,6 +534,17 @@ function prop(o){
  else{g.translate(0,-43+sin(t*4+x)*6);let c=k==='crystal'?ice:k==='gift'?rose:gold;glow(0,0,51,c+'99');path('M0 -26L16 -3 0 23 -16 -3Z',ink,c,2);star(0,0,17,c);if(k==='gift'||k==='gear')arc(0,0,28,c)}pop()
 }
 function trim(x,y,w,col=gold){for(let j of [-1,1]){at(x,y,j,0,1);line(col+'86',1,9,0,w,0);path('M16 0Q29 -8 45 0Q29 8 16 0',null,col,1);oval(w,0,2,2,col);pop()}star(x,y,10,col)}
+function airWings(x,y){
+ const q=1-p.wing/.32,s=.78+.36*sin(q*PI);
+ at(x,y-30);g.globalAlpha=1-q*q;
+ for(let f of [-1,1]){
+  at(f*10,0,f*s,f*(-.48+1.27*q),s);
+  path('M0 8Q2 -14 30 -23Q52 -28 66 -45Q65 -16 39 -9Q50 -10 56 -13Q47 2 28 3L39 6Q25 15 0 8Z',grad(-40,54,'#e8ffff','#8effedbb','#8cbaff33'),ice,1.3);
+  path('M1 7Q25 -12 46 -18M10 6Q22 1 34 0',null,white,1.6);
+  star(57,-27,8,white);pop()
+ }
+ pop()
+}
 function paint(){
  let {x,y,f}=p,m=boss?1:zoom,w=W/m,h=H/m,vx=cl(cam+(W-w)*cl((x-cam)/W,0,1),0,bw-w),vy=cl(cy+(H-h)*cl((y-cy-30)/H,0,1),0,bh-h);
  vista();at(round(-vx*m)+r(quake)-quake/2,round(-vy*m)+r(quake)-quake/2,m);extra();for(let o of props)prop(o);
@@ -523,6 +554,7 @@ function paint(){
  if(p.hp){
  if(p.ground)oval(x,y+2,28,5,'#0203119b');
  if(p.dash)for(let j=1;j<=3;j++)hero(x-f*j*29,y,f,.184,true);
+ if(p.wing)airWings(x,y);
  hero(x,y,f);moth(wisp.x,wisp.y,.215,f);
  if(p.parry||p.focus||p.rip)arc(x,y-37,47,p.parry?ice:p.rip?gold:white,p.parry?4:2,-PI/2,p.focus?T*p.focus/.78-PI/2:1.5*PI)
  }
@@ -586,12 +618,12 @@ function travel(){let well=z.lit.find(q=>q[0]===sel);if(boss)return tip('Finish 
 let alertT=0,alertText='';
 function tip(s){alertT=3;alertText=s}
 function menu(s){scene=s;keys={};press={};opts=[];selected=0;if(s==='map')sel=area}
-function title(){home=true;area=cam=cy=0;boss=null;p={v:0,ground:true};menu('title');sky(true);land=layer(W,H,()=>slab(561,526,600,135))}
+function title(){home=true;area=cam=cy=0;boss=null;p={v:0,ground:true};menu('title');sky(true);land=layer(W,H,()=>slab(561,526,600,135),land)}
 function start(i){
  home=false;trial=i;stage=wave=0;keys={};press={};z=!trial&&record?JSON.parse(JSON.stringify(record)):fresh();
  if(trial)Object.assign(z,{edge:1,bells:3,heart:3,lens:1,equip:[0,5]});
  p={hp:hp(),light:60,chain:0,aim:0};if(i===1)enter(2,127,535);else if(i===2){enter(12,151,535);fightWave()}else enter(...z.cp);
- if(!i&&!area)msg('A D   Move       Space   Jump       J   Strike       K   Dash       E   Use       M   Map',7);sfx('win')
+ if(!i&&!area)msg('A D   Move      Space ×2   Double jump      J   Strike      K   Dash      E   Use      M   Map',7);sfx('win')
 }
 function opt(s,y,fn,x=560,n=24,w=350){
  let i=opts.length,a=selected===i;opts.push({x,y,w,h:20,fn});if(a){glow(x,y,70,'#ff43632b');for(let j of [-1,1])star(x+j*(w/2-5+sin(t*4)*4),y,11,rose)}txt(s,x,y,n,a?white:'#c7bccb')
@@ -627,9 +659,10 @@ function draw(){
  }
  if(m==='help'){
  sheet('Field guide','Ring the bells in the west and east, then climb the spire at Hushwell.');
- let list=[['A D  /  ← →','Move'],['Space  /  W','Jump • hold for height'],['S + Space','Drop through a ledge'],['J','Strike • hold to repeat'],['↑ + J','Strike overhead'],['S + J in air','Bounce off foes or spikes'],['K  /  Shift','Dash through danger'],['R','Guard just before impact'],['L','Cast • aim up or dive down'],['Q','Hold still to heal for 33 light'],['E','Interact with a flame or gate'],['M  /  B  /  P','Map • charms • pause']];
+ let list=[['A D  /  ← →','Move'],['Space / W / ↑','Jump again in midair'],['S + Space','Drop through a ledge'],['J','Strike • hold to repeat'],['↑ + J','Strike overhead'],['S + J in air','Bounce off foes or spikes'],['K  /  Shift','Dash through danger'],['R','Guard just before impact'],['L','Cast • aim up or dive down'],['Q','Hold still to heal for 33 light'],['E','Interact with a flame or gate'],['M  /  B  /  P','Map • charms • pause']];
  list.forEach(([u,v],j)=>{let x=j<6?105:585,y=228+j%6*43;txt(u,x,y,18,rose,'left','Arial');txt(v,x+145,y,19,white,'left')});
- txt('Strikes give light. Guard, then strike for a riposte. Chain eight hits for Dawnfire.',560,507,20,gold);opt('Back',566,()=>menu(from),560,24,158)
+ txt('Hold for height. Press jump again in midair to double jump.',560,490,19,ice);
+ txt('Strikes give light. Guard, then strike for a riposte. Chain eight hits for Dawnfire.',560,520,19,gold);opt('Back',566,()=>menu(from),560,24,158)
  }
  if(m==='shop'){
  sheet('The coal smith',z.gold+' sparks');
