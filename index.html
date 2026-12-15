@@ -20,7 +20,28 @@ button:hover,button:active{background:#922e54b8;border-color:#ffb7bf}button svg{
 const $=s=>document.querySelector(s),can=$('canvas'),W=1120,H=630,{PI,abs,cos,sin,min,max,round,floor,atan2,hypot}=Math,T=PI*2,sg=x=>x<0?-1:1,cl=(v,a,b)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t,r=n=>Math.random()*n,choose=a=>a[floor(r(a.length))];
 const ink='#090816',black='#040511',white='#fff4e6',pink='#ff487b',rose='#ff94ac',ice='#9cfaf2',gold='#ffcf87',paths={};
 let g=can.getContext('2d'),t=1.8,scene='title',area=0,p={v:0,ground:true},cam=0,cy=0,bg,mid,land,front,A,B,C,D,E;
-g.scale(1.2,1.2);g.lineJoin=g.lineCap='round';
+// A browser graphics reset clears both the 2D transform and cached room artwork.
+let artDirty=false;
+function invalidateArt(){artDirty=true}
+function onScreenLoss(){
+ invalidateArt();
+ if(scene==='play')menu('pause')
+}
+can.addEventListener('contextlost',onScreenLoss);
+can.addEventListener('contextrestored',invalidateArt);
+g.setTransform(can.width/W,0,0,can.height/H,0,0);
+function beginFrame(){
+ if(g.isContextLost?.()){onScreenLoss();return false}
+ const sx=can.width/W,sy=can.height/H,previous=g.getTransform();
+ // Some browsers reset the drawing state before dispatching the restore event.
+ if(artDirty||abs(previous.a-sx)>.0001||abs(previous.d-sy)>.0001){
+  artDirty=false;chart=null;buildScenery()
+ }
+ g.setTransform(sx,0,0,sy,0,0);
+ g.globalAlpha=1;g.lineJoin=g.lineCap='round';
+ box(0,0,W,H,black);
+ return true
+}
 function at(x,y,s=1,a=0,h=s){g.save();g.translate(x,y);g.rotate(a);g.scale(s,h)}
 function pop(){g.restore()}
 function fill(k,b,l=1,u){if(k){g.fillStyle=k;u?g.fill(u):g.fill()}if(b){g.lineWidth=l;g.strokeStyle=b;u?g.stroke(u):g.stroke()}}
@@ -35,10 +56,11 @@ function star(x,y,s,k){at(x,y,s);path('M0 -1Q.06 -.07 .64 0Q.08 .1 0 1Q-.08 .08 
 function txt(s,x,y,n=19,c=white,a='center',font='Georgia,serif'){g.font=n+'px '+font;g.textAlign=a;g.textBaseline='middle';g.fillStyle=c;g.shadowColor=black;g.shadowBlur=6;g.fillText(s,x,y);g.shadowBlur=0}
 function layer(w,h,fn,c=document.createElement('canvas')){
  let q=g;
+ c.addEventListener('contextrestored',invalidateArt);
  if(c.width!==w||c.height!==h){c.width=w;c.height=h}
  g=c.getContext('2d');
  try{
-  g.clearRect(0,0,w,h);g.lineJoin=g.lineCap='round';fn()
+  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,w,h);g.lineJoin=g.lineCap='round';fn()
  }finally{g=q}
  return c
 }
@@ -237,10 +259,15 @@ function enter(i,x,y,face=1,crossing=false){
  Object.assign(p,{x,y,v:0,vy:0,f:face,safe:[x,y],inv:1.25,hurt:0,dash:0,swing:0,parry:0,ground:true,foot:null,air:0,jump:0,wall:0,coyote:0,wing:0,gateLock:0,fall:0,focus:0,buf:0,kick:0,magic:0,cd:0,blink:0,short:false,slashBuf:0,atk:0});
  if(carry)Object.assign(p,carry);
  if(p.ground)p.foot=plats.find(u=>u.y===p.y&&x>=u.x&&x<=u.x+u.w)||null;
- cam=cl(x-560,0,bw-W);cy=cl(p.y-406,0,bh-H);wisp={x:x-face*48,y:p.y-77};press={};sky();
- land=layer(bw,bh,()=>{for(let [x,w] of spikes){box(x,550,w,110,grad(550,80,'#fd396644',E,black));for(let j=x;j<x+w;j+=18){at(j,568,1+R(.4));path('M-12 20Q-4 0 0 -31Q7 3 11 23Z',ink,rose,1.4);pop()}}
- for(let u of plats)if(!u.m)slab(u.x,u.y,u.w,u.h);else u.pic=layer(u.w+8,190,()=>slab(4,71,u.w))},land);
+ cam=cl(x-560,0,bw-W);cy=cl(p.y-406,0,bh-H);wisp={x:x-face*48,y:p.y-77};press={};buildScenery();
  save()
+}
+// Rebuild pixels only. Keep the active room, enemies, moving platforms and save intact.
+function buildScenery(){
+ sky(home);
+ if(home){land=layer(W,H,()=>slab(561,526,600,135),land);return}
+ land=layer(bw,bh,()=>{for(let [x,w] of spikes){box(x,550,w,110,grad(550,80,'#fd396644',E,black));for(let j=x;j<x+w;j+=18){at(j,568,1+R(.4));path('M-12 20Q-4 0 0 -31Q7 3 11 23Z',ink,rose,1.4);pop()}}
+ for(let u of plats)if(!u.m)slab(u.x,u.y,u.w,u.h);else u.pic=layer(u.w+8,190,()=>slab(4,71,u.w),u.pic)},land);
 }
 const nearby=()=>props.find(o=>!(p.gateLock&&o.k==='gate')&&!['bounce','sign'].includes(o.k)&&abs(p.x-o.x)<66&&abs(p.y-o.y)<53),notes=()=>z.found.filter(s=>/^n[0-9]/.test(s)).length;
 function label(o){return o.k==='gate'?(o.n===5&&z.bells!==3?'Sealed   •   '+((z.bells&1)+(z.bells>>1))+' / 2 bells':o.n===10&&notes()<3?'Lake   •   '+notes()+' / 3 notes':rooms[o.n]):({gear:'Brass heart',well:'Rest & save',gift:en.length?'Defeat the sentries':'Take vessel',crystal:'Collect note',bud:'Open',page:'Read',smith:'Visit the smith',listen:'Listen',chime:'Ring  '+(o.n+1)})[o.k]}
@@ -618,7 +645,7 @@ function travel(){let well=z.lit.find(q=>q[0]===sel);if(boss)return tip('Finish 
 let alertT=0,alertText='';
 function tip(s){alertT=3;alertText=s}
 function menu(s){scene=s;keys={};press={};opts=[];selected=0;if(s==='map')sel=area}
-function title(){home=true;area=cam=cy=0;boss=null;p={v:0,ground:true};menu('title');sky(true);land=layer(W,H,()=>slab(561,526,600,135),land)}
+function title(){home=true;area=cam=cy=0;boss=null;p={v:0,ground:true};menu('title');buildScenery()}
 function start(i){
  home=false;trial=i;stage=wave=0;keys={};press={};z=!trial&&record?JSON.parse(JSON.stringify(record)):fresh();
  if(trial)Object.assign(z,{edge:1,bells:3,heart:3,lens:1,equip:[0,5]});
@@ -633,6 +660,7 @@ function back(){menu(home?'title':'play')}
 function guide(){from=scene;menu('help')}
 function stepZoom(){zoom=zoom===1?1.25:zoom===1.25?1.5:1;tip('Camera   '+round(zoom*100)+'%    ·    Boss rooms always show the whole arena')}
 function draw(){
+ if(!beginFrame())return;
  opts=[];let m=scene;
  $('#pause').hidden=$('#touch').hidden=m!=='play';$('#atlas').hidden=m!=='play'||!!trial;$('nav').hidden=m==='map';
  if(home){vista();g.drawImage(land,0,0);hero(798,524,1,1.01);moth(635,219+sin(t*3)*11,.91);foreground();
